@@ -1,10 +1,10 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import create_engine, pool
 
-from app.core.database import Base, DATABASE_URL, engine
-from app.models import PasswordResetToken, User
+import app.models  # noqa: F401 - register all ORM models on Base.metadata
+from app.core.database import Base, DATABASE_URL
 
 config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
@@ -29,16 +29,23 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    with engine.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            compare_type=True,
-            poolclass=pool.NullPool,
-        )
+    connectable = create_engine(
+        DATABASE_URL,
+        poolclass=pool.NullPool,
+        pool_pre_ping=True,
+    )
+    try:
+        with connectable.connect() as connection:
+            context.configure(
+                connection=connection,
+                target_metadata=target_metadata,
+                compare_type=True,
+            )
 
-        with context.begin_transaction():
-            context.run_migrations()
+            with context.begin_transaction():
+                context.run_migrations()
+    finally:
+        connectable.dispose()
 
 
 if context.is_offline_mode():

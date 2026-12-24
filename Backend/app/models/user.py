@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, DateTime
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, true
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -16,6 +16,6 @@ class User(Base):
     medical_license = Column(String(50), nullable=True)
     department = Column(String(100), nullable=True)
     institution = Column(String(150), nullable=True)
-    is_active = Column(Boolean, nullable=False, default=True, server_default="1")
+    is_active = Column(Boolean, nullable=False, default=True, server_default=true())
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

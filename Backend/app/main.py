@@ -35,10 +35,16 @@ try:
             ("institution", "VARCHAR(150) NULL"),
         ]
         with engine.begin() as conn:
+            is_mssql = engine.dialect.name == "mssql"
             for col_name, col_type in cols_to_add:
                 if col_name.lower() not in user_cols:
                     try:
-                        conn.execute(text(f"ALTER TABLE users ADD {col_name} {col_type}"))
+                        if is_mssql:
+                            ddl = f"ALTER TABLE users ADD {col_name} {col_type}"
+                        else:
+                            pg_type = col_type.replace(" NULL", "")
+                            ddl = f"ALTER TABLE users ADD COLUMN {col_name} {pg_type}"
+                        conn.execute(text(ddl))
                     except Exception:
                         pass
 except Exception as err:

@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text, false
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -38,9 +38,9 @@ class Prediction(Base):
     recommendation = Column(Text, nullable=True)
     follow_up_date = Column(Date, nullable=True)
     status = Column(String(20), nullable=False, default="draft", server_default="draft")
-    pdf_generated = Column(Boolean, nullable=False, default=False, server_default="0")
-    excel_generated = Column(Boolean, nullable=False, default=False, server_default="0")
-    email_sent = Column(Boolean, nullable=False, default=False, server_default="0")
+    pdf_generated = Column(Boolean, nullable=False, default=False, server_default=false())
+    excel_generated = Column(Boolean, nullable=False, default=False, server_default=false())
+    email_sent = Column(Boolean, nullable=False, default=False, server_default=false())
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     last_modified_by = Column(Integer, ForeignKey("users.id", ondelete="NO ACTION"), nullable=True)
 
