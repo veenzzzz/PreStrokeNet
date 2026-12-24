@@ -1,29 +1,18 @@
-import os
-from urllib.parse import quote_plus
 
-from dotenv import load_dotenv
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-load_dotenv()
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-SERVER = os.getenv("DB_SERVER")
-DATABASE = os.getenv("DB_DATABASE")
-DRIVER = os.getenv("DB_DRIVER")
-
-connection_string = (
-    f"DRIVER={{{DRIVER}}};"
-    f"SERVER={SERVER};"
-    f"DATABASE={DATABASE};"
-    "Trusted_Connection=yes;"
-    "TrustServerCertificate=yes;"
-)
-
-DATABASE_URL = f"mssql+pyodbc:///?odbc_connect={quote_plus(connection_string)}"
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL environment variable is not set")
 
 engine = create_engine(
     DATABASE_URL,
-    echo=True
+    pool_pre_ping=True,
+    echo=False
 )
 
 SessionLocal = sessionmaker(

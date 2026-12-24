@@ -1,3 +1,4 @@
+
 """extend clinical reports and authentication
 
 Revision ID: 20260807_020000
@@ -21,6 +22,7 @@ def _drop_default_constraint(table_name: str, column_name: str) -> None:
     bind = op.get_bind()
     if bind.dialect.name != "mssql":
         return
+
     op.execute(sa.text(f"""
         DECLARE @constraint_name nvarchar(128);
         SELECT @constraint_name = dc.name
@@ -42,12 +44,22 @@ def upgrade() -> None:
     op.add_column("predictions", sa.Column("diagnosis", sa.Text(), nullable=True))
     op.add_column("predictions", sa.Column("recommendation", sa.Text(), nullable=True))
     op.add_column("predictions", sa.Column("follow_up_date", sa.Date(), nullable=True))
-    op.add_column("predictions", sa.Column("status", sa.String(length=20), server_default="draft", nullable=False))
+    op.add_column(
+        "predictions",
+        sa.Column("status", sa.String(length=20), server_default="draft", nullable=False)
+    )
+
     op.create_index("ix_predictions_status", "predictions", ["status"], unique=False)
     op.create_index("ix_predictions_follow_up_date", "predictions", ["follow_up_date"], unique=False)
 
-    op.add_column("users", sa.Column("role", sa.String(length=20), server_default="Doctor", nullable=False))
-    op.add_column("users", sa.Column("is_active", sa.Boolean(), server_default=sa.text("1"), nullable=False))
+    op.add_column(
+        "users",
+        sa.Column("role", sa.String(length=20), server_default="Doctor", nullable=False)
+    )
+    op.add_column(
+        "users",
+        sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False)
+    )
 
     op.create_table(
         "refresh_tokens",
@@ -57,16 +69,26 @@ def upgrade() -> None:
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("replaced_by_id", sa.Integer(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        # SQL Server rejects a self-referencing FK with a cascading delete action
-        # as a cycle/multiple cascade path. Replacement links are application-
-        # managed, so deletion remains restrictive at the database layer.
-        sa.ForeignKeyConstraint(["replaced_by_id"], ["refresh_tokens.id"], ondelete="NO ACTION"),
-        # User-owned refresh rows are deleted explicitly by auth_service.delete_user.
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="NO ACTION"),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False
+        ),
+        sa.ForeignKeyConstraint(
+            ["replaced_by_id"],
+            ["refresh_tokens.id"],
+            ondelete="NO ACTION"
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            ondelete="NO ACTION"
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("token_hash"),
     )
+
     op.create_index("ix_refresh_tokens_id", "refresh_tokens", ["id"], unique=False)
     op.create_index("ix_refresh_tokens_user_id", "refresh_tokens", ["user_id"], unique=False)
     op.create_index("ix_refresh_tokens_token_hash", "refresh_tokens", ["token_hash"], unique=False)
