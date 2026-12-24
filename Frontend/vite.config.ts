@@ -13,8 +13,8 @@ export default defineConfig({
     proxy: {
       "/auth": "http://localhost:8000",
       "/predict": "http://localhost:8000",
-      "/keystroke-predict": "http://localhost:8000",
-      "/final-predict": "http://localhost:8000",
+      "/predict-keystroke": "http://localhost:8000",
+      "/predict-final": "http://localhost:8000",
       "/predictions": "http://localhost:8000",
       "/patients": "http://localhost:8000",
       "/work-queue": "http://localhost:8000",

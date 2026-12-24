@@ -17,7 +17,7 @@ from app.api.notifications import router as notifications_router
 from app.api.patient_intelligence import router as patient_intelligence_router
 from app.api.patient_monitoring import router as patient_monitoring_router
 from app.api.fhir import router as fhir_router
-from app.core.config import CORS_ORIGINS, ENVIRONMENT
+from app.core.config import CORS_ORIGIN_REGEX, CORS_ORIGINS, ENVIRONMENT
 
 from app.core.database import Base, engine
 import app.models
@@ -63,9 +63,11 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "X-Audit-Checksum-SHA256"],
 )
 
 app.include_router(auth_router)

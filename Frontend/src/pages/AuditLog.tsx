@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { useToast } from "../components/useToast";
-import { apiFetch } from "../services/api";
+import { apiFetch, apiFetchRaw } from "../services/api";
 
 interface AuditEntry {
   id: number;
@@ -47,9 +47,16 @@ export function AuditLog() {
 
     apiFetch(url)
       .then((resData) => setData(resData))
-      .catch(() => setData(null))
+      .catch((error: unknown) => {
+        setData(null);
+        notify({
+          type: "error",
+          title: "Failed to load audit logs",
+          message: error instanceof Error ? error.message : "Could not reach the backend server.",
+        });
+      })
       .finally(() => setIsLoading(false));
-  }, [actionFilter, searchTerm]);
+  }, [actionFilter, notify, searchTerm]);
 
   useEffect(() => {
     loadAuditLogs();
@@ -69,12 +76,7 @@ export function AuditLog() {
       if (searchTerm.trim()) params.append("patient_id", searchTerm.trim());
       if (params.toString()) url += `?${params.toString()}`;
 
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"}${url}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (!res.ok) throw new Error("Export failed");
+      const res = await apiFetchRaw(url);
 
       const checksum = res.headers.get("X-Audit-Checksum-SHA256") || "Validated";
       const blob = await res.blob();
@@ -92,8 +94,12 @@ export function AuditLog() {
         title: "HIPAA Audit Trail CSV Exported",
         message: `Cryptographic SHA-256 Checksum: ${checksum.slice(0, 16)}...`,
       });
-    } catch {
-      notify({ type: "error", title: "Failed to export audit trail CSV" });
+    } catch (error: unknown) {
+      notify({
+        type: "error",
+        title: "Failed to export audit trail CSV",
+        message: error instanceof Error ? error.message : "Could not reach the backend server.",
+      });
     } finally {
       setIsExporting(false);
     }

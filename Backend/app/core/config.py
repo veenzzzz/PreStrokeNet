@@ -9,7 +9,7 @@ ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "14"))
 PASSWORD_RESET_EXPIRE_MINUTES = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "30"))
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").strip().rstrip("/")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
 
 DEFAULT_DEV_ORIGINS = [
@@ -21,14 +21,20 @@ DEFAULT_DEV_ORIGINS = [
     "http://127.0.0.1:5175",
 ]
 
-env_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
+env_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
 if env_origins:
-    CORS_ORIGINS = env_origins
+    CORS_ORIGINS = list(dict.fromkeys(env_origins))
 else:
     if ENVIRONMENT != "production":
         CORS_ORIGINS = list(dict.fromkeys([FRONTEND_URL] + DEFAULT_DEV_ORIGINS))
     else:
-        CORS_ORIGINS = [FRONTEND_URL]
+        CORS_ORIGINS = [FRONTEND_URL] if FRONTEND_URL else []
+
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
